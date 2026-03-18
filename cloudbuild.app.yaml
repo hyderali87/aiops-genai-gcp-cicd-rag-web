@@ -1,0 +1,45 @@
+steps:
+  - name: "python:3.11"
+    entrypoint: bash
+    args:
+      - -lc
+      - |
+        pip install -r app/requirements.txt
+        python -c "from app.main import app; print(app.title)"
+
+  - name: "gcr.io/cloud-builders/docker"
+    args:
+      - build
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE_NAME}:latest
+      - .
+
+  - name: "gcr.io/cloud-builders/docker"
+    args:
+      - push
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE_NAME}:latest
+
+  - name: "gcr.io/google.com/cloudsdktool/cloud-sdk"
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE_NAME}
+      - --image
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE_NAME}:latest
+      - --region
+      - ${_REGION}
+      - --platform
+      - managed
+      - --allow-unauthenticated
+      - --set-env-vars
+      - PROJECT_ID=$PROJECT_ID,REGION=${_REGION},MODEL_SECRET_NAME=current-tuned-model,APP_CONFIG_SECRET_NAME=app-config-json,API_KEY_SECRET_NAME=bfsi-api-key,REQUIRE_API_KEY=false,SYSTEM_PROMPT_PATH=/app/prompts/system_prompt.txt,VECTOR_BACKEND=local-jsonl,VECTOR_STORE_PATH=/app/data/vector_store.jsonl,EMBEDDING_MODEL=text-embedding-005,DEFAULT_TOP_K=5,MAX_CONTEXT_CHUNKS=8,ALLOW_WEB_GROUNDING_DEFAULT=false,USE_MOCK_LIVE_CONTEXT=true,MOCK_LIVE_CONTEXT_PATH=/app/data/mock_live_context.json
+
+substitutions:
+  _REGION: us-central1
+  _REPOSITORY: aiops-genai
+  _SERVICE_NAME: aiops-genai-app
+  _IMAGE_NAME: aiops-genai-app
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE_NAME}:latest

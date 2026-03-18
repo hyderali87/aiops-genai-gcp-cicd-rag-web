@@ -1,0 +1,10 @@
+variable "project_id" { type = string }
+variable "region" { type = string }
+variable "artifact_repository" { type = string }
+variable "service_name" { type = string }
+variable "github_owner" { type = string }
+variable "github_repo" { type = string }
+variable "github_branch" { type = string }
+variable "terraform_state_bucket" { type = string }
+variable "docs_bucket_name" { type = string }
+variable "vector_store_object" { type = string }

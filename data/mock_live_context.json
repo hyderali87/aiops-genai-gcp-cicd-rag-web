@@ -1,0 +1,65 @@
+{
+  "services": [
+    {
+      "service_name": "checkout-api",
+      "environment": "prod",
+      "alert_summary": "5xx error rate above threshold for 12 minutes",
+      "deployment": "release-2026.03.18.4",
+      "metrics": {
+        "cpu_utilization_pct": 82,
+        "memory_utilization_pct": 68,
+        "error_rate_pct": 4.8,
+        "p95_latency_ms": 1240
+      },
+      "logs": [
+        "payment-gateway timeout after 3000ms",
+        "upstream connection reset by peer",
+        "retry budget exhausted for downstream payments"
+      ],
+      "tickets": [
+        {
+          "system": "servicenow",
+          "id": "INC-10492",
+          "title": "checkout-api error spike in prod"
+        },
+        {
+          "system": "jira",
+          "id": "PLAT-381",
+          "title": "Investigate downstream payment-gateway latency"
+        }
+      ],
+      "assets": [
+        "gke-cluster-prod-1",
+        "redis-session-prod",
+        "payment-gateway-ext"
+      ]
+    },
+    {
+      "service_name": "inventory-api",
+      "environment": "prod",
+      "alert_summary": "CPU saturation on inventory-api",
+      "deployment": "release-2026.03.17.2",
+      "metrics": {
+        "cpu_utilization_pct": 93,
+        "memory_utilization_pct": 71,
+        "error_rate_pct": 0.7,
+        "p95_latency_ms": 780
+      },
+      "logs": [
+        "background compaction taking longer than normal",
+        "cache refresh loop high cardinality warning"
+      ],
+      "tickets": [
+        {
+          "system": "jira",
+          "id": "INV-77",
+          "title": "Inventory CPU hotspot review"
+        }
+      ],
+      "assets": [
+        "gke-cluster-prod-2",
+        "inventory-cache-prod"
+      ]
+    }
+  ]
+}

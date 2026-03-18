@@ -1,0 +1,16 @@
+steps:
+  - name: "python:3.11"
+    entrypoint: bash
+    args:
+      - -lc
+      - |
+        pip install -r app/requirements.txt
+        mkdir -p /workspace/input_docs /workspace/output
+        gcloud storage cp -r gs://${_DOCS_BUCKET}/* /workspace/input_docs/ || true
+        PYTHONPATH=. python ingestion/run_ingestion.py               --input-dir /workspace/input_docs               --output-store /workspace/output/vector_store.jsonl               --project-id $PROJECT_ID               --region ${_REGION}               --embedding-model text-embedding-005
+        gcloud storage cp /workspace/output/vector_store.jsonl gs://${_DOCS_BUCKET}/${_VECTOR_STORE_OBJECT}
+
+substitutions:
+  _REGION: us-central1
+  _DOCS_BUCKET: aiops-rag-docs
+  _VECTOR_STORE_OBJECT: vector_store/vector_store.jsonl

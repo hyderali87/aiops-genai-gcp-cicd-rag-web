@@ -1,0 +1,14 @@
+Title: Kubernetes CrashLoopBackOff SOP
+Service: generic
+Environment: all
+Team: platform-sre
+Document Type: sop
+Platform: gke
+Component: kubernetes
+
+Investigation order:
+1. Describe the pod and read recent events.
+2. Check application logs and previous container logs.
+3. Validate config maps, secrets, and image tags.
+4. Confirm readiness and liveness probe thresholds.
+5. Review recent deployment changes and failing dependencies.

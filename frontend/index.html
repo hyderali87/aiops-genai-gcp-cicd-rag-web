@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AIOps Copilot</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #0b1220; color: #e5ecf5; }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 24px; }
+    .card { background: #131c2e; border: 1px solid #24314d; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    h1, h2 { margin-top: 0; }
+    textarea, input, select { width: 100%; box-sizing: border-box; border-radius: 8px; border: 1px solid #334567; padding: 10px; background: #0e1627; color: #eef4ff; }
+    button { padding: 10px 14px; border: 0; border-radius: 8px; cursor: pointer; background: #4f8cff; color: white; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .small { font-size: 12px; opacity: 0.8; }
+    pre { white-space: pre-wrap; background: #0b1322; padding: 12px; border-radius: 8px; border: 1px solid #2a3a59; }
+    label { display: block; margin: 10px 0 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>AIOps Copilot</h1>
+    <p class="small">Private RAG + live ops context + optional web grounding for current public advisories.</p>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <label>Service name</label>
+          <input id="service_name" value="checkout-api" />
+        </div>
+        <div>
+          <label>Environment</label>
+          <input id="environment" value="prod" />
+        </div>
+        <div>
+          <label>Severity</label>
+          <select id="severity">
+            <option value="">Not specified</option>
+            <option value="sev1">SEV1</option>
+            <option value="sev2" selected>SEV2</option>
+            <option value="sev3">SEV3</option>
+          </select>
+        </div>
+      </div>
+
+      <label>Operator question / incident context</label>
+      <textarea id="query" rows="8">Why is checkout-api returning 5xx errors after the latest deployment, and what should I check first?</textarea>
+
+      <div class="row">
+        <label><input type="checkbox" id="use_rag" checked /> Use private RAG</label>
+        <label><input type="checkbox" id="use_live_ops" checked /> Use live ops context</label>
+        <label><input type="checkbox" id="allow_web_grounding" /> Allow public web grounding</label>
+      </div>
+
+      <label>API key header value (optional if Cloud Run is public and API key disabled)</label>
+      <input id="api_key" placeholder="x-api-key" />
+
+      <div style="margin-top: 14px;">
+        <button onclick="callGenerate()">Run AIOps analysis</button>
+        <button onclick="callTriage()">Run incident triage</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Answer</h2>
+        <pre id="answer">Waiting for request...</pre>
+      </div>
+      <div class="card">
+        <h2>Structured output</h2>
+        <pre id="structured">No structured output yet.</pre>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Sources</h2>
+        <pre id="sources">No sources yet.</pre>
+      </div>
+      <div class="card">
+        <h2>Live context</h2>
+        <pre id="live_context">No live context yet.</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function headers() {
+      const apiKey = document.getElementById("api_key").value.trim();
+      const h = {"Content-Type": "application/json"};
+      if (apiKey) h["x-api-key"] = apiKey;
+      return h;
+    }
+
+    function payloadBase() {
+      return {
+        service_name: document.getElementById("service_name").value.trim() || null,
+        environment: document.getElementById("environment").value.trim() || "prod",
+        severity: document.getElementById("severity").value || null,
+        use_rag: document.getElementById("use_rag").checked,
+        use_live_ops: document.getElementById("use_live_ops").checked,
+        allow_web_grounding: document.getElementById("allow_web_grounding").checked
+      };
+    }
+
+    function render(data) {
+      document.getElementById("answer").textContent = data.answer || JSON.stringify(data, null, 2);
+      document.getElementById("structured").textContent = JSON.stringify({
+        probable_causes: data.probable_causes || [],
+        recommended_actions: data.recommended_actions || [],
+        retrieval_summary: data.retrieval_summary || null
+      }, null, 2);
+      document.getElementById("sources").textContent = JSON.stringify(data.sources || [], null, 2);
+      document.getElementById("live_context").textContent = JSON.stringify(data.live_context || {}, null, 2);
+    }
+
+    async function callGenerate() {
+      const body = Object.assign(payloadBase(), {
+        query: document.getElementById("query").value
+      });
+      const res = await fetch("/generate", {method: "POST", headers: headers(), body: JSON.stringify(body)});
+      const data = await res.json();
+      render(data);
+    }
+
+    async function callTriage() {
+      const body = Object.assign(payloadBase(), {
+        incident_title: "Operator-submitted incident",
+        incident_details: document.getElementById("query").value
+      });
+      const res = await fetch("/incident-triage", {method: "POST", headers: headers(), body: JSON.stringify(body)});
+      const data = await res.json();
+      render(data);
+    }
+  </script>
+</body>
+</html>

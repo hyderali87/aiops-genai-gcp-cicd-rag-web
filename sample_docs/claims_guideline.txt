@@ -1,0 +1,6 @@
+Motor claims workflow:
+1. Confirm active policy.
+2. Confirm incident date.
+3. Validate damage scope.
+4. Ask for survey if loss assessment is incomplete.
+5. Use policy wording and internal claim matrix before communicating final decision.
